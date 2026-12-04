@@ -6,14 +6,41 @@
 <title>X-Ray Mirror</title>
 <meta name="author" content="Hashem Al-Ghaili">
 <style>
-  :root { --bg:#090c13; --panel:#141926; --line:#262d42; --fg:#eef1f8; --dim:#8b95b2;
-          --accent:#7fd1ff; --ok:#57d98a; --bad:#ff5d73; }
+  :root { --bg:#080b12; --panel:#111624; --panel2:#0b0f19; --line:#232a3d; --fg:#eef1f8; --dim:#8b95b2;
+          --accent:#7fd1ff; --ok:#57d98a; --bad:#ff5d73; --warn:#ffc15e; --ar:1.3333; }
   * { box-sizing:border-box; }
-  html,body { margin:0; min-height:100%; background:var(--bg); color:var(--fg);
-              font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  .wrap { display:flex; gap:20px; padding:20px; justify-content:center; align-items:flex-start; }
-  .stagecol { flex:1 1 auto; min-width:0; display:flex; justify-content:center; }
-  .stage { position:relative; width:min(100%, calc((100vh - 40px) * var(--ar, 1.3333))); aspect-ratio:var(--ar, 1.3333);
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+               font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { overflow:hidden; }
+  button { font:inherit; color:inherit; }
+  [hidden] { display:none !important; }
+
+  /* ---------- page frame ---------- */
+  #app { height:100vh; height:100dvh; display:grid; grid-template-rows:auto 1fr; background:var(--bg); }
+  .top { display:flex; align-items:center; gap:14px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel2); }
+  .brand { display:flex; align-items:center; gap:10px; flex:none; }
+  .brand svg { color:var(--accent); flex:none; }
+  .brand b { display:block; font-size:17px; letter-spacing:.02em; line-height:1.15; }
+  .brand small { display:block; font-size:11.5px; color:var(--dim); }
+  #statusbar { flex:1; min-width:0; display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px;
+               background:var(--panel); border:1px solid var(--line); font-size:13.5px; font-weight:600; }
+  #statusbar .dot { width:9px; height:9px; border-radius:50%; background:var(--dim); flex:none; }
+  #statusbar.ok .dot { background:var(--ok); box-shadow:0 0 0 3px rgba(87,217,138,.18); }
+  #statusbar.bad .dot { background:var(--bad); box-shadow:0 0 0 3px rgba(255,93,115,.18); }
+  #status { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .actions { display:flex; gap:8px; flex:none; }
+  .btn { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:600; padding:8px 13px; border-radius:10px;
+         border:1px solid var(--line); background:var(--panel); cursor:pointer; white-space:nowrap; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.primary { background:var(--accent); color:#06121c; border-color:var(--accent); }
+  .btn.primary:hover { filter:brightness(1.08); }
+  .btn svg { flex:none; }
+
+  .main { display:flex; min-height:0; }
+
+  /* ---------- the picture ---------- */
+  .view { flex:1; min-width:0; position:relative; padding:16px; container-type:size; display:grid; place-items:center; }
+  .stage { position:relative; width:min(100cqw, calc(100cqh * var(--ar))); aspect-ratio:var(--ar);
            background:radial-gradient(ellipse at 50% 40%, #131a2b, #05070c 75%); border:1px solid var(--line);
            border-radius:16px; overflow:hidden; }
   .stage video, .stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
@@ -22,163 +49,262 @@
   #hud { pointer-events:none; }
   #intro { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
            gap:14px; text-align:center; padding:24px; }
-  #intro h2 { margin:0; font-size:30px; letter-spacing:.04em; font-weight:800; }
-  #intro p { margin:0; color:var(--dim); max-width:46ch; }
-  button.big { font:inherit; font-weight:700; font-size:17px; color:#06121c; background:var(--accent);
-               border:0; border-radius:12px; padding:13px 22px; cursor:pointer; }
+  #intro h2 { margin:0; font-size:clamp(22px, 4cqw, 34px); letter-spacing:.05em; font-weight:800; }
+  #intro p { margin:0; color:var(--dim); max-width:44ch; }
+  #intro .hint { font-size:12.5px; }
+  button.big { font-weight:700; font-size:17px; color:#06121c; background:var(--accent);
+               border:0; border-radius:12px; padding:13px 24px; cursor:pointer; }
   button.big:disabled { opacity:.6; cursor:default; }
-  aside { flex:0 0 330px; display:flex; flex-direction:column; gap:12px; }
-  h1 { margin:0; font-size:24px; letter-spacing:.03em; }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:13px 15px; }
-  .panel h3 { margin:0 0 9px; font-size:12px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.09em; }
-  details.panel > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
-                            margin:-13px -15px; padding:13px 15px; border-radius:14px; user-select:none; }
-  details.panel > summary::-webkit-details-marker { display:none; }
-  details.panel > summary h3 { margin:0; }
-  details.panel > summary::after { content:""; width:7px; height:7px; border-right:2px solid var(--dim); border-bottom:2px solid var(--dim);
-                                   transform:rotate(45deg); transition:transform .15s; margin-top:-4px; }
-  details.panel[open] > summary { margin-bottom:-4px; }
-  details.panel:not([open]) > summary::after { transform:rotate(-45deg); margin-top:0; }
-  details.panel > summary:hover h3, details.panel > summary:focus-visible h3 { color:var(--fg); }
-  details.panel > summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-  #status { font-weight:600; font-size:14px; }
-  #status.ok { color:var(--ok); } #status.bad { color:var(--bad); }
-  .chips { display:flex; flex-wrap:wrap; gap:7px; }
-  .chips button, .seg button { font:inherit; font-size:13px; color:var(--fg); background:#0b0f18; border:1px solid var(--line);
-                  border-radius:9px; padding:7px 11px; cursor:pointer; }
-  .chips button:hover, .seg button:hover { border-color:var(--accent); }
-  .seg { display:flex; gap:7px; }
-  .seg button { flex:1; }
+  kbd { font:600 11px ui-monospace,Menlo,Consolas,monospace; padding:1px 5px; border:1px solid var(--line); border-radius:4px; background:var(--panel); }
+
+  .iconbtn { width:40px; height:40px; padding:0; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+             border-radius:10px; border:1px solid rgba(255,255,255,.22); background:rgba(9,12,19,.62); color:#fff;
+             -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .iconbtn:hover { border-color:var(--accent); }
+  #maxbtn { position:absolute; top:12px; right:12px; z-index:3; opacity:.75; transition:opacity .15s; }
+  .stage:hover #maxbtn, #maxbtn:focus-visible { opacity:1; }
+  .fsbar { display:none; position:absolute; z-index:5; gap:8px;
+           left:max(14px, env(safe-area-inset-left)); bottom:max(14px, env(safe-area-inset-bottom)); }
+
+  /* ---------- controls panel ---------- */
+  #panel { flex:0 0 360px; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px;
+           border-left:1px solid var(--line); background:var(--panel2); }
+  body.nopanel #panel { display:none; }
+  .sec { background:var(--panel); border:1px solid var(--line); border-radius:14px; }
+  .sec > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; padding:12px 14px; user-select:none; border-radius:14px; }
+  .sec > summary::-webkit-details-marker { display:none; }
+  .sec > summary .num { width:24px; height:24px; border-radius:7px; background:var(--panel2); border:1px solid var(--line);
+                        display:grid; place-items:center; font-size:12px; font-weight:700; color:var(--accent); flex:none; }
+  .sec > summary .t { flex:1; min-width:0; }
+  .sec > summary h3 { margin:0; font-size:15px; font-weight:700; }
+  .sec > summary p { margin:1px 0 0; font-size:12.5px; color:var(--dim); }
+  .sec > summary::after { content:""; width:7px; height:7px; border-right:2px solid var(--dim); border-bottom:2px solid var(--dim);
+                          transform:rotate(45deg); transition:transform .15s; margin:-4px 4px 0 0; flex:none; }
+  .sec:not([open]) > summary::after { transform:rotate(-45deg); margin-top:0; }
+  .sec > summary:hover h3 { color:var(--accent); }
+  .sec > summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .body { padding:2px 14px 14px; display:flex; flex-direction:column; gap:12px; }
+  .sub { font-size:11.5px; font-weight:700; color:var(--dim); text-transform:uppercase; letter-spacing:.09em; margin:2px 0 -4px; }
+  .divider { border-top:1px solid var(--line); }
+
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { flex:1; font-size:13.5px; padding:8px 10px; border-radius:9px; border:1px solid var(--line);
+                background:var(--panel2); cursor:pointer; white-space:nowrap; }
+  .seg button:hover { border-color:var(--accent); }
   .seg button.on { background:var(--accent); color:#06121c; border-color:var(--accent); font-weight:700; }
-  .checks { display:grid; grid-template-columns:1fr 1fr; gap:7px 12px; margin-top:11px; }
-  label.ck { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; }
-  label.ck i { width:10px; height:10px; border-radius:50%; flex:none; }
-  input[type=checkbox] { width:17px; height:17px; margin:0; accent-color:var(--accent); }
-  .row { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:14px; margin-top:11px; }
-  .row:first-of-type { margin-top:0; }
-  .row input[type=range] { flex:1; max-width:52%; accent-color:var(--accent); }
-  .row label b { font-weight:500; color:var(--dim); font-size:12px; margin-left:4px; font-variant-numeric:tabular-nums; }
-  select { font:inherit; font-size:14px; color:var(--fg); background:#0b0f18; border:1px solid var(--line);
-           border-radius:8px; padding:6px 8px; max-width:60%; }
-  #data { margin:11px 0 0; padding:9px 11px; background:#0b0f18; border:1px solid var(--line); border-radius:8px;
+
+  .togs { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .tog { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:9px; border:1px solid var(--line);
+         background:var(--panel2); cursor:pointer; font-size:14px; }
+  .tog:hover { border-color:#3a4562; }
+  .tog:has(input:checked) { border-color:rgba(127,209,255,.55); background:rgba(127,209,255,.07); }
+  .tog:has(input:disabled) { opacity:.45; cursor:default; }
+  .tog i { width:10px; height:10px; border-radius:50%; flex:none; background:var(--c); }
+  input[type=checkbox] { width:17px; height:17px; margin:0; accent-color:var(--accent); flex:none; }
+
+  .switch { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; font-size:14px; }
+  .switch input { appearance:none; -webkit-appearance:none; width:40px; height:23px; border-radius:999px; background:#2a3246;
+                  position:relative; cursor:pointer; transition:background .15s; }
+  .switch input::after { content:""; position:absolute; top:3px; left:3px; width:17px; height:17px; border-radius:50%; background:#fff; transition:transform .15s; }
+  .switch input:checked { background:var(--accent); }
+  .switch input:checked::after { transform:translateX(17px); }
+  .switch input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  .slider { display:flex; flex-direction:column; gap:4px; }
+  .slider .lab { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; }
+  .slider output { font-size:12.5px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .slider input[type=range] { width:100%; margin:0; accent-color:var(--accent); }
+  .field { display:flex; flex-direction:column; gap:5px; font-size:14px; }
+  select { font:inherit; font-size:14px; color:var(--fg); background:var(--panel2); border:1px solid var(--line);
+           border-radius:9px; padding:8px 10px; width:100%; }
+  .tip { margin:0; font-size:12.5px; color:var(--dim); padding:9px 11px; border-radius:9px; background:var(--panel2); border:1px dashed var(--line); }
+  .tip b { color:var(--fg); font-weight:600; }
+  .linkbtn { align-self:flex-start; font-size:13px; font-weight:600; color:var(--accent); background:none; border:1px solid var(--line);
+             border-radius:9px; padding:7px 12px; cursor:pointer; }
+  .linkbtn:hover { border-color:var(--accent); }
+  #data { margin:0; padding:9px 11px; background:var(--panel2); border:1px solid var(--line); border-radius:8px;
           font:12px/1.5 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; font-variant-numeric:tabular-nums; }
-  details summary { cursor:pointer; font-size:13px; color:var(--dim); }
-  details[open] summary { margin-bottom:10px; }
-  .small { font-size:12px; color:var(--dim); margin:0; }
-  .linkbtn { font:inherit; font-size:12px; color:var(--accent); background:none; border:0; padding:0; cursor:pointer; margin-top:10px; }
-  [hidden] { display:none !important; }
-  button.fsbtn { font:inherit; font-weight:600; font-size:14px; color:var(--fg); background:var(--panel); border:1px solid var(--line);
-                 border-radius:14px; padding:11px 15px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:9px; }
-  button.fsbtn:hover { border-color:var(--accent); }
-  #fsexit { display:none; position:absolute; z-index:5; left:max(14px, env(safe-area-inset-left)); bottom:max(14px, env(safe-area-inset-bottom));
-            width:40px; height:40px; padding:0; border-radius:10px; border:1px solid rgba(255,255,255,.22); background:rgba(9,12,19,.6);
-            color:#fff; cursor:pointer; align-items:center; justify-content:center; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
-  #fsexit:hover { border-color:var(--accent); }
-  .stagecol.fs { position:fixed; inset:0; z-index:1000; background:#000; align-items:center; justify-content:center; }
-  .stagecol.fs .stage { width:min(100vw, calc(100vh * var(--ar, 1.3333))); width:min(100vw, calc(100dvh * var(--ar, 1.3333)));
-                        border:0; border-radius:0; }
-  .stagecol.fs #fsexit { display:flex; }
-  body.fsmode { overflow:hidden; }
-  @media (max-width:900px) { .wrap { flex-direction:column; align-items:stretch; } aside { flex:none; } .stage { width:100%; } }
+  .small { font-size:12.5px; color:var(--dim); margin:0; }
+
+  /* ---------- full screen ---------- */
+  body.fs #app { grid-template-rows:1fr; background:#000; }
+  body.fs .top { display:none; }
+  body.fs .view { padding:0; background:#000; }
+  body.fs .stage { border:0; border-radius:0; }
+  body.fs #maxbtn { display:none; }
+  body.fs .fsbar { display:flex; }
+  body.fs #panel, body.fs.nopanel #panel { display:none; }
+  body.fs.drawer #panel { display:flex; position:fixed; z-index:20; top:0; right:0; bottom:0; width:min(360px, 92vw);
+                          border-left:1px solid var(--line); box-shadow:-12px 0 40px rgba(0,0,0,.5); }
+  body.fs.drawer #fsctl { border-color:var(--accent); color:var(--accent); }
+
+  /* ---------- phones and narrow windows ---------- */
+  @media (max-width:900px) {
+    body { overflow:auto; }
+    #app { height:auto; min-height:100dvh; }
+    .top { flex-wrap:wrap; gap:10px; padding:10px 12px; }
+    .actions { margin-left:auto; }
+    #statusbar { order:3; flex-basis:100%; }
+    .btn .wide { display:none; }
+    .main { flex-direction:column; }
+    .view { flex:none; padding:12px; height:min(72vh, calc((100vw - 24px) / var(--ar) + 24px)); height:min(72dvh, calc((100vw - 24px) / var(--ar) + 24px)); }
+    #panel { flex:none; overflow:visible; border-left:0; border-top:1px solid var(--line); padding:12px; }
+    body.fs { overflow:hidden; }
+    body.fs #app { height:100dvh; }
+    body.fs .main { height:100%; }
+    body.fs .view { flex:1; height:auto; }
+    body.fs.drawer #panel { overflow-y:auto; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="stagecol">
-    <div class="stage" id="stage">
-      <video id="video" playsinline muted autoplay></video>
-      <canvas id="shade"></canvas>
-      <canvas id="gl"></canvas>
-      <canvas id="hud"></canvas>
-      <div id="intro">
-        <h2>X-RAY MIRROR</h2>
-        <p>See the skull, brain and muscles inside your own head, tracked live through your camera. Hold a hand up to see its bones.</p>
-        <button class="big" id="start">Start camera</button>
-      </div>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c-4.6 0-8 3.3-8 7.7 0 2.6 1.1 4.3 2.6 5.4v2.6c0 .9.7 1.6 1.6 1.6h7.6c.9 0 1.6-.7 1.6-1.6v-2.6c1.5-1.1 2.6-2.8 2.6-5.4 0-4.4-3.4-7.7-8-7.7z"/><circle cx="9" cy="11" r="1.9"/><circle cx="15" cy="11" r="1.9"/><path d="M12 13.6l-1 2h2zM10 20v1.5M14 20v1.5"/></svg>
+      <div><b>X-Ray Mirror</b><small>Created by Hashem Al-Ghaili</small></div>
     </div>
-    <button id="fsexit" type="button" title="Exit full screen" aria-label="Exit full screen">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg>
-    </button>
+    <div id="statusbar" role="status"><span class="dot"></span><span id="status">Press Start camera to begin.</span></div>
+    <div class="actions">
+      <button class="btn" id="togglepanel" type="button" aria-controls="panel">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <span id="togglelabel">Hide controls</span>
+      </button>
+      <button class="btn primary" id="fsenter" type="button" title="Full screen (F)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>
+        Full screen
+      </button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="view" id="view">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="shade"></canvas>
+        <canvas id="gl"></canvas>
+        <canvas id="hud"></canvas>
+        <div id="intro">
+          <h2>X-RAY MIRROR</h2>
+          <p>See the skull, brain and muscles inside your own head, tracked live through your camera. Hold up a hand to see its bones.</p>
+          <button class="big" id="start" type="button">Start camera</button>
+          <p class="hint">Your video stays on this device. Press <kbd>F</kbd> or double-click the picture for full screen.</p>
+        </div>
+        <button class="iconbtn" id="maxbtn" type="button" title="Full screen (F)" aria-label="Full screen">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>
+        </button>
+      </div>
+      <div class="fsbar">
+        <button class="iconbtn" id="fsexit" type="button" title="Exit full screen (Esc)" aria-label="Exit full screen">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg>
+        </button>
+        <button class="iconbtn" id="fsctl" type="button" title="Show or hide controls" aria-label="Show or hide controls">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <aside id="panel" aria-label="Controls">
+      <details class="sec" id="P_layers" open>
+        <summary><span class="num">1</span><span class="t"><h3>Layers</h3><p>Choose what shows inside your head.</p></span></summary>
+        <div class="body">
+          <div class="sub">Quick pick</div>
+          <div class="seg">
+            <button type="button" data-preset="skull">Skull</button>
+            <button type="button" data-preset="brain">Brain</button>
+            <button type="button" data-preset="muscles">Muscles</button>
+            <button type="button" data-preset="all">Everything</button>
+          </div>
+          <div class="sub">Or choose each part</div>
+          <div class="togs">
+            <label class="tog"><input type="checkbox" id="L_skull"><i style="--c:#bfe3ff"></i>Skull</label>
+            <label class="tog"><input type="checkbox" id="L_brain"><i style="--c:#ff9fc0"></i>Brain</label>
+            <label class="tog"><input type="checkbox" id="L_muscles"><i style="--c:#ff6b5e"></i>Muscles</label>
+            <label class="tog"><input type="checkbox" id="L_eyes"><i style="--c:#fff3a8"></i>Eyes</label>
+            <label class="tog"><input type="checkbox" id="L_outline"><i style="--c:#6fb6ff"></i>Head outline</label>
+            <label class="tog"><input type="checkbox" id="L_hands"><i style="--c:#d9f0ff"></i>Hand bones</label>
+          </div>
+          <div class="divider"></div>
+          <label class="switch">Show part names<input type="checkbox" id="labels"></label>
+        </div>
+      </details>
+
+      <details class="sec" id="P_look" open>
+        <summary><span class="num">2</span><span class="t"><h3>Look</h3><p>How the anatomy is drawn.</p></span></summary>
+        <div class="body">
+          <div class="seg" id="style">
+            <button type="button" data-style="xray">X-ray glow</button>
+            <button type="button" data-style="solid">Solid</button>
+          </div>
+          <div class="slider"><div class="lab"><label for="bright">Brightness</label><output id="brightv"></output></div>
+            <input id="bright" type="range" min="0.3" max="2.2" step="0.01"></div>
+        </div>
+      </details>
+
+      <details class="sec" id="P_mixed" open>
+        <summary><span class="num">3</span><span class="t"><h3>Mixed reality</h3><p>Blend the anatomy with the real you.</p></span></summary>
+        <div class="body">
+          <div class="slider"><div class="lab"><label for="real">Real me showing through</label><output id="realv"></output></div>
+            <input id="real" type="range" min="0" max="1" step="0.01"></div>
+          <div class="slider"><div class="lab"><label for="feather">Soft edges</label><output id="featherv"></output></div>
+            <input id="feather" type="range" min="0" max="1" step="0.01"></div>
+          <label class="field" for="reveal">Where to show the X-ray
+            <select id="reveal">
+              <option value="whole">Whole head</option>
+              <option value="left">Left half only</option>
+              <option value="right">Right half only</option>
+              <option value="top">Top of the head only</option>
+              <option value="bottom">Lower face only</option>
+              <option value="lens">X-ray lens (follows your fingertip)</option>
+            </select>
+          </label>
+          <div class="slider" id="cutrow"><div class="lab"><label for="cut" id="cutlabel">Cut position</label><output id="cutv"></output></div>
+            <input id="cut" type="range" min="0" max="1" step="0.005"></div>
+        </div>
+      </details>
+
+      <details class="sec" id="P_fit" open>
+        <summary><span class="num">4</span><span class="t"><h3>Fit to my head</h3><p>Line the anatomy up with your face.</p></span></summary>
+        <div class="body">
+          <p class="tip"><b>Tip:</b> choose the Solid look and set "Real me showing through" to about half. Then adjust until the skull lines up with your face.</p>
+          <div class="sub">Size</div>
+          <div class="slider"><div class="lab"><label for="fs">Overall size</label><output id="fsv"></output></div>
+            <input id="fs" type="range" min="0.7" max="1.8" step="0.005"></div>
+          <div class="slider"><div class="lab"><label for="fw">Width</label><output id="fwv"></output></div>
+            <input id="fw" type="range" min="0.8" max="1.25" step="0.005"></div>
+          <div class="slider"><div class="lab"><label for="fh">Height</label><output id="fhv"></output></div>
+            <input id="fh" type="range" min="0.8" max="1.25" step="0.005"></div>
+          <div class="slider"><div class="lab"><label for="fd">Depth</label><output id="fdv"></output></div>
+            <input id="fd" type="range" min="0.8" max="1.25" step="0.005"></div>
+          <div class="sub">Position</div>
+          <div class="slider"><div class="lab"><label for="fx">Left / right</label><output id="fxv"></output></div>
+            <input id="fx" type="range" min="-3" max="3" step="0.1"></div>
+          <div class="slider"><div class="lab"><label for="fy">Up / down</label><output id="fyv"></output></div>
+            <input id="fy" type="range" min="-4" max="4" step="0.1"></div>
+          <div class="slider"><div class="lab"><label for="fz">Forward / back</label><output id="fzv"></output></div>
+            <input id="fz" type="range" min="-4" max="4" step="0.1"></div>
+          <button class="linkbtn" id="fitreset" type="button">Reset fit</button>
+        </div>
+      </details>
+
+      <details class="sec" id="P_extras">
+        <summary><span class="num">5</span><span class="t"><h3>Tracking data</h3><p>Numbers from the face and hand trackers.</p></span></summary>
+        <div class="body">
+          <label class="switch">Show tracking data<input type="checkbox" id="showdata"></label>
+          <pre id="data" hidden></pre>
+        </div>
+      </details>
+
+      <details class="sec" id="P_about">
+        <summary><span class="num">i</span><span class="t"><h3>About</h3><p>What you are seeing, and credits.</p></span></summary>
+        <div class="body">
+          <p class="small">The anatomy is a real 3D dataset of one adult, scaled and pinned to your head. It shows where structures typically sit, not a scan of you, and it is not a medical tool. Video is processed on this device and never uploaded.</p>
+          <p class="small">Created by Hashem Al-Ghaili.</p>
+          <p class="small">Anatomy models: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan. Models were simplified and re-aligned.</p>
+        </div>
+      </details>
+    </aside>
   </div>
-
-  <aside>
-    <h1>X-Ray Mirror</h1>
-    <p class="small" style="margin:-6px 0 10px">Created by: Hashem Al-Ghaili</p>
-    <div class="panel"><div id="status">Click Start camera, then allow the camera.</div></div>
-    <button class="fsbtn" id="fsenter" type="button">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>
-      Full screen
-    </button>
-
-    <details class="panel" id="P_layers" open>
-      <summary><h3>Layers</h3></summary>
-      <div class="chips">
-        <button data-preset="skull">Skull</button>
-        <button data-preset="brain">Brain</button>
-        <button data-preset="muscles">Muscles</button>
-        <button data-preset="all">Everything</button>
-      </div>
-      <div class="checks">
-        <label class="ck"><input type="checkbox" id="L_skull"><i style="background:#bfe3ff"></i>Skull</label>
-        <label class="ck"><input type="checkbox" id="L_brain"><i style="background:#ff9fc0"></i>Brain</label>
-        <label class="ck"><input type="checkbox" id="L_muscles"><i style="background:#ff6b5e"></i>Muscles</label>
-        <label class="ck"><input type="checkbox" id="L_eyes"><i style="background:#fff3a8"></i>Eyes</label>
-        <label class="ck"><input type="checkbox" id="L_outline"><i style="background:#6fb6ff"></i>Head outline</label>
-        <label class="ck"><input type="checkbox" id="L_hands"><i style="background:#d9f0ff"></i>Hand bones</label>
-      </div>
-      <div class="row" style="margin-top:13px;border-top:1px solid var(--line);padding-top:11px">
-        <label class="ck" style="font-weight:600"><input type="checkbox" id="labels">Show labels</label>
-      </div>
-    </details>
-
-    <div class="panel">
-      <h3>Look</h3>
-      <div class="seg" id="style">
-        <button data-style="xray">X-ray</button>
-        <button data-style="solid">Solid</button>
-      </div>
-      <div class="row"><label for="bright">Brightness</label><input id="bright" type="range" min="0.3" max="2.2" step="0.01"></div>
-    </div>
-
-    <details class="panel" id="P_mixed" open>
-      <summary><h3>Mixed reality</h3></summary>
-      <div class="row"><label for="real">Real me showing through</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
-      <div class="row"><label for="feather">Edge feather <b id="featherv"></b></label><input id="feather" type="range" min="0" max="1" step="0.01"></div>
-      <div class="row">
-        <label for="reveal">Reveal</label>
-        <select id="reveal">
-          <option value="whole">Whole head</option>
-          <option value="left">Left half only</option>
-          <option value="right">Right half only</option>
-          <option value="top">Top of the head only</option>
-          <option value="bottom">Lower face only</option>
-          <option value="lens">X-ray lens (follows your fingertip)</option>
-        </select>
-      </div>
-      <div class="row" id="cutrow"><label for="cut" id="cutlabel">Cut position</label><input id="cut" type="range" min="0" max="1" step="0.005"></div>
-    </details>
-
-    <div class="panel">
-      <label class="ck"><input type="checkbox" id="showdata">Show tracking data</label>
-      <pre id="data" hidden></pre>
-    </div>
-
-    <details class="panel" id="P_fit" open>
-      <summary><h3>Fit to my head</h3></summary>
-      <div class="row"><label for="fs">Overall size <b id="fsv"></b></label><input id="fs" type="range" min="0.7" max="1.8" step="0.005"></div>
-      <div class="row"><label for="fw">Width <b id="fwv"></b></label><input id="fw" type="range" min="0.8" max="1.25" step="0.005"></div>
-      <div class="row"><label for="fh">Height <b id="fhv"></b></label><input id="fh" type="range" min="0.8" max="1.25" step="0.005"></div>
-      <div class="row"><label for="fd">Depth <b id="fdv"></b></label><input id="fd" type="range" min="0.8" max="1.25" step="0.005"></div>
-      <div class="row"><label for="fx">Left / right <b id="fxv"></b></label><input id="fx" type="range" min="-3" max="3" step="0.1"></div>
-      <div class="row"><label for="fy">Up / down <b id="fyv"></b></label><input id="fy" type="range" min="-4" max="4" step="0.1"></div>
-      <div class="row"><label for="fz">Forward / back <b id="fzv"></b></label><input id="fz" type="range" min="-4" max="4" step="0.1"></div>
-      <button class="linkbtn" id="fitreset" type="button">Reset fit</button>
-      <p class="small" style="margin-top:8px">Tip: pick the Solid look and set "Real me showing through" to about half, then line the skull up with your face.</p>
-    </details>
-
-    <p class="small">The anatomy is a real 3D dataset of one adult, scaled and pinned to your head. It shows where structures typically sit, not a scan of you, and it is not a medical tool. Video is processed on this computer and never uploaded.</p>
-    <p class="small">Anatomy models: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan. Models were simplified and re-aligned.</p>
-  </aside>
 </div>
 
 <script id="meshmeta" type="application/json">{"labels":[{"t":"Frontal bone","layer":"skull","jaw":0,"pts":[[0.13,8.05,4.35]]},{"t":"Parietal bone","layer":"skull","jaw":0,"pts":[[5.63,10.85,-10.69],[-5.47,11.12,-10.66]]},{"t":"Temporal bone","layer":"skull","jaw":0,"pts":[[6.38,-0.13,-6.21],[-6.6,0.03,-6.1]]},{"t":"Occipital bone","layer":"skull","jaw":0,"pts":[[0.14,3.45,-15.35]]},{"t":"Nasal bone","layer":"skull","jaw":0,"pts":[[0.04,2.18,5.59]]},{"t":"Zygomatic bone (cheekbone)","layer":"skull","jaw":0,"pts":[[4.93,0.15,2.29],[-5.08,0.39,2.32]]},{"t":"Maxilla (upper jaw)","layer":"skull","jaw":0,"pts":[[4.22,-0.84,2.54],[-4.33,-0.71,2.66]]},{"t":"Teeth","layer":"skull","jaw":0,"pts":[[0.4,-2.32,4.68]]},{"t":"Mandible (lower jaw)","layer":"skull","jaw":1,"pts":[[-0.12,-7.4,4.22]]},{"t":"Eyeball","layer":"eyes","jaw":0,"pts":[[2.93,2.86,3.75],[-2.87,2.84,3.83]]},{"t":"Frontal lobe","layer":"brain","jaw":0,"pts":[[2.42,12.69,-2.63],[-2.33,12.71,-2.53]]},{"t":"Parietal lobe","layer":"brain","jaw":0,"pts":[[3.41,10.88,-11.74],[-3.34,11.02,-11.69]]},{"t":"Temporal lobe","layer":"brain","jaw":0,"pts":[[7.19,5.91,-7.62],[-7.22,6.0,-7.49]]},{"t":"Occipital lobe","layer":"brain","jaw":0,"pts":[[2.05,4.5,-14.64],[-2.11,4.65,-14.67]]},{"t":"Cerebellum","layer":"brain","jaw":0,"pts":[[0.6,0.53,-12.15]]},{"t":"Pons (brainstem)","layer":"brain","jaw":0,"pts":[[0.37,1.98,-3.98]]},{"t":"Medulla oblongata","layer":"brain","jaw":0,"pts":[[0.15,-0.13,-5.05]]},{"t":"Frontalis","layer":"muscles","jaw":0,"pts":[[2.96,9.03,3.77],[-3.2,8.84,3.79]]},{"t":"Temporalis","layer":"muscles","jaw":0,"pts":[[7.21,6.5,-2.2],[-7.18,6.61,-2.04]]},{"t":"Orbicularis oculi","layer":"muscles","jaw":0,"pts":[[3.55,3.05,3.93],[-3.56,3.15,3.97]]},{"t":"Nasalis","layer":"muscles","jaw":0,"pts":[[0.76,1.35,5.84],[-0.83,1.38,5.78]]},{"t":"Zygomaticus major","layer":"muscles","jaw":0,"pts":[[3.79,-2.44,2.51],[-3.99,-2.12,2.58]]},{"t":"Masseter","layer":"muscles","jaw":0,"pts":[[4.77,-3.52,-1.16],[-5.02,-3.45,-1.03]]},{"t":"Orbicularis oris","layer":"muscles","jaw":0,"pts":[[-0.13,-5.21,5.28]]},{"t":"Depressor anguli oris","layer":"muscles","jaw":0,"pts":[[2.3,-6.84,3.02],[-2.54,-6.82,3.06]]},{"t":"Mentalis","layer":"muscles","jaw":0,"pts":[[0.32,-7.32,4.33]]}],"meshes":[{"name":"eyes","nv":1254,"ni":7500,"min":[-4.76334,0.62965,0.30675],"size":[9.47643,3.45766,3.65389],"offV":0,"offI":7524},{"name":"cerebrum","nv":35147,"ni":210000,"min":[-7.32884,-0.86487,-14.84434],"size":[14.57788,14.45369,18.48818],"offV":22524,"offI":233406},{"name":"hindbrain","nv":7935,"ni":48000,"min":[-5.59772,-3.60263,-12.35683],"size":[10.98145,8.56924,8.83706],"offV":653406,"offI":701016},{"name":"muscles","nv":18249,"ni":108000,"min":[-8.53622,-7.44273,-15.80511],"size":[17.01531,21.85613,21.8896],"offV":797016,"offI":906510},{"name":"cranium","nv":29041,"ni":174000,"min":[-7.88628,-6.31993,-15.58531],"size":[15.71378,20.47834,21.6928],"offV":1122510,"offI":1296756},{"name":"jaw","nv":7030,"ni":42000,"min":[-5.57383,-7.58392,-4.30182],"size":[10.96519,8.48303,9.39369],"offV":1644756,"offI":1686936},{"name":"skin","nv":7039,"ni":41997,"min":[-10.80432,-12.58601,-16.04237],"size":[21.01798,27.13753,23.99497],"offV":1770936,"offI":1813170},{"name":"hand_b_10_11","nv":252,"ni":1500,"min":[-0.04814,-0.21446,-0.15287],"size":[1.06997,0.44246,0.3697],"offV":1897164,"offI":1898676},{"name":"hand_b_11_12","nv":227,"ni":1350,"min":[-0.02603,-0.27909,-0.17109],"size":[1.03968,0.53336,0.37797],"offV":1901676,"offI":1903038},{"name":"hand_b_13_14","nv":302,"ni":1800,"min":[-0.00089,-0.15577,-0.14316],"size":[1.01187,0.32927,0.28317],"offV":1905738,"offI":1907550},{"name":"hand_b_14_15","nv":252,"ni":1500,"min":[-0.03389,-0.17127,-0.13024],"size":[1.05481,0.4227,0.34346],"offV":1911150,"offI":1912662},{"name":"hand_b_15_16","nv":227,"ni":1350,"min":[-0.02581,-0.18058,-0.1152],"size":[1.03946,0.54145,0.36292],"offV":1915662,"offI":1917024},{"name":"hand_b_17_18","nv":302,"ni":1800,"min":[-0.00896,-0.21682,-0.1521],"size":[1.02553,0.41408,0.29188],"offV":1919724,"offI":1921536},{"name":"hand_b_18_19","nv":252,"ni":1500,"min":[-0.03655,-0.22737,-0.14118],"size":[1.06255,0.48686,0.37812],"offV":1925136,"offI":1926648},{"name":"hand_b_19_20","nv":229,"ni":1350,"min":[-0.05012,-0.30381,-0.12629],"size":[1.08485,0.54557,0.31962],"offV":1929648,"offI":1931022},{"name":"hand_b_1_2","nv":352,"ni":2100,"min":[-0.01899,-0.16574,-0.18275],"size":[1.04498,0.38453,0.38832],"offV":1933722,"offI":1935834},{"name":"hand_b_2_3","nv":302,"ni":1800,"min":[-0.02877,-0.20091,-0.31536],"size":[1.08572,0.43863,0.49883],"offV":1940034,"offI":1941846},{"name":"hand_b_3_4","nv":251,"ni":1500,"min":[-0.05513,-0.21006,-0.28024],"size":[1.07646,0.39298,0.56316],"offV":1945446,"offI":1946952},{"name":"hand_b_5_6","nv":302,"ni":1800,"min":[-0.01889,-0.18973,-0.13943],"size":[1.04026,0.41403,0.32194],"offV":1949952,"offI":1951764},{"name":"hand_b_6_7","nv":252,"ni":1500,"min":[-0.05728,-0.23945,-0.18893],"size":[1.09549,0.47103,0.44262],"offV":1955364,"offI":1956876},{"name":"hand_b_7_8","nv":227,"ni":1350,"min":[-0.04338,-0.22439,-0.20641],"size":[1.05255,0.48264,0.37806],"offV":1959876,"offI":1961238},{"name":"hand_b_9_10","nv":302,"ni":1800,"min":[-0.01526,-0.1629,-0.11915],"size":[1.03104,0.36391,0.2888],"offV":1963938,"offI":1965750},{"name":"hand_palm","nv":3522,"ni":21000,"min":[-0.24803,-0.56149,-0.14988],"size":[1.29643,1.62833,0.3469],"offV":1969350,"offI":1990482}],"jawPivot":[0.0,0.8408003349546529,-3.800182937390197],"demoHand":[[-248.6,-116.19,811.79],[-278.75,-121.72,803.68],[-305.81,-145.71,775.22],[-314.44,-157.55,749.44],[-323.17,-167.71,730.49],[-288.95,-133.61,731.3],[-299.21,-149.93,697.44],[-306.37,-168.0,683.89],[-308.75,-182.73,673.18],[-267.93,-134.47,732.4],[-272.89,-156.64,695.03],[-276.21,-176.1,674.12],[-278.41,-191.1,664.84],[-247.81,-135.59,737.37],[-249.81,-154.79,700.59],[-251.36,-175.56,680.8],[-250.7,-190.4,676.3],[-230.44,-137.97,744.3],[-226.64,-153.35,714.51],[-223.07,-166.19,698.03],[-222.17,-177.45,687.47]],"fit":{"33":[-4.446,2.664,3.173],"263":[4.446,2.664,3.173],"133":[-1.856,2.585,3.758],"362":[1.856,2.585,3.758],"1":[0.0,-1.127,7.476],"2":[0.0,-2.089,6.058],"168":[0.0,3.271,5.236],"10":[0.0,8.262,4.482],"152":[0.0,-9.403,4.264],"234":[-7.664,0.673,-2.436],"454":[7.664,0.673,-2.436],"61":[-2.456,-4.343,4.284],"291":[2.456,-4.343,4.284]}}</script>
@@ -187,7 +313,7 @@
 <script type="module">
 const $ = id => document.getElementById(id);
 const statusEl = $("status"), video = $("video"), stage = $("stage");
-function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
+function setStatus(text, cls) { statusEl.textContent = text; statusEl.title = text; statusEl.className = cls || ""; $("statusbar").className = cls || ""; }
 const DEMO = location.hash === "#demo";            // built-in test scene, no camera needed
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -195,31 +321,6 @@ const MODELS = "https://storage.googleapis.com/mediapipe-models/";
 const FACE_MODEL = MODELS + "face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const HAND_MODEL = MODELS + "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const META = JSON.parse($("meshmeta").textContent);
-// ------------------------------ full screen ------------------------------
-{
-  const col = document.querySelector(".stagecol");
-  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const setFs = on => { col.classList.toggle("fs", on); document.body.classList.toggle("fsmode", on); };
-  $("fsenter").onclick = async () => {
-    setFs(true);                                     // CSS full-window mode works everywhere (incl. iPhone)
-    const req = col.requestFullscreen || col.webkitRequestFullscreen;
-    if (req) { try { await req.call(col); } catch (e) {} }
-  };
-  $("fsexit").onclick = async () => {
-    setFs(false);
-    if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; try { await ex.call(document); } catch (e) {} }
-  };
-  const onChange = () => { if (!fsEl() && col.classList.contains("fs") && fsWasNative) setFs(false); fsWasNative = !!fsEl(); };
-  let fsWasNative = false;
-  document.addEventListener("fullscreenchange", onChange);
-  document.addEventListener("webkitfullscreenchange", onChange);
-  addEventListener("keydown", e => { if (e.key === "Escape" && col.classList.contains("fs") && !fsEl()) setFs(false); });
-}
-for (const d of document.querySelectorAll("details.panel[id]")) {   // remember which sections are collapsed
-  try { const v = localStorage.getItem("xr_open_" + d.id); if (v !== null) d.open = v === "1"; } catch (e) {}
-  d.addEventListener("toggle", () => { try { localStorage.setItem("xr_open_" + d.id, d.open ? "1" : "0"); } catch (e) {} });
-}
-
 // ------------------------------ settings ------------------------------
 const DEFAULTS = { skull: true, brain: false, muscles: false, eyes: true, outline: true, hands: true,
                    style: "xray", bright: 1, real: 0.12, feather: 0.2, reveal: "whole", cut: 0.5, showdata: false,
@@ -229,20 +330,30 @@ try { Object.assign(S, JSON.parse(localStorage.getItem("xr_settings") || "{}"));
 function save() { try { localStorage.setItem("xr_settings", JSON.stringify(S)); } catch (e) {} }
 const LAYERS = ["skull", "brain", "muscles", "eyes", "outline", "hands"];
 const SLIDERS = ["bright", "real", "feather", "cut", "fs", "fw", "fh", "fd", "fx", "fy", "fz"];
+const PRESETS = {                                   // what each quick pick turns on (hand bones are left alone)
+  skull:   { skull: true,  brain: false, muscles: false, eyes: true,  outline: true },
+  brain:   { skull: false, brain: true,  muscles: false, eyes: false, outline: true },
+  muscles: { skull: false, brain: false, muscles: true,  eyes: true,  outline: true },
+  all:     { skull: true,  brain: true,  muscles: true,  eyes: true,  outline: true },
+};
+const pct = v => Math.round(v * 100) + "%";
+const cm = v => (v > 0 ? "+" : "") + v.toFixed(1) + " cm";
+const FORMAT = { bright: pct, real: pct, feather: pct, cut: pct, fs: pct, fw: pct, fh: pct, fd: pct, fx: cm, fy: cm, fz: cm };
 
 function syncUI() {
   for (const k of LAYERS) $("L_" + k).checked = S[k];
+  for (const b of document.querySelectorAll("[data-preset]")) {
+    const p = PRESETS[b.dataset.preset];
+    b.classList.toggle("on", Object.keys(p).every(k => S[k] === p[k]));
+  }
   for (const b of $("style").children) b.classList.toggle("on", b.dataset.style === S.style);
-  for (const k of SLIDERS) $(k).value = S[k];
-  for (const k of ["fs", "fw", "fh", "fd"]) $(k + "v").textContent = Math.round(S[k] * 100) + "%";
-  for (const k of ["fx", "fy", "fz"]) $(k + "v").textContent = (S[k] > 0 ? "+" : "") + S[k].toFixed(1) + " cm";
-  $("featherv").textContent = Math.round(S.feather * 100) + "%";
+  for (const k of SLIDERS) { $(k).value = S[k]; $(k + "v").textContent = FORMAT[k](S[k]); }
   $("labels").checked = S.labels;
   $("reveal").value = S.reveal; $("showdata").checked = S.showdata; $("data").hidden = !S.showdata;
   $("cutrow").hidden = S.reveal === "whole";
   $("cutlabel").textContent = S.reveal === "lens" ? "Lens size" : "Cut position";
 }
-for (const k of LAYERS) $("L_" + k).onchange = e => { S[k] = e.target.checked; save(); };
+for (const k of LAYERS) $("L_" + k).onchange = e => { S[k] = e.target.checked; save(); syncUI(); };
 for (const b of $("style").children) b.onclick = () => { S.style = b.dataset.style; save(); syncUI(); applyStyle(); };
 for (const k of SLIDERS) $(k).oninput = e => { S[k] = parseFloat(e.target.value); save(); syncUI(); };
 $("labels").onchange = e => { S.labels = e.target.checked; save(); };
@@ -250,12 +361,52 @@ $("reveal").onchange = e => { S.reveal = e.target.value; S.cut = 0.5; save(); sy
 $("showdata").onchange = e => { S.showdata = e.target.checked; save(); syncUI(); };
 $("fitreset").onclick = () => { S.fs = S.fw = S.fh = S.fd = 1; S.fx = S.fy = S.fz = 0; save(); syncUI(); };
 for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => {
-  const p = b.dataset.preset;
-  S.skull = p === "skull" || p === "all"; S.brain = p === "brain" || p === "all";
-  S.muscles = p === "muscles" || p === "all"; S.eyes = p !== "brain"; S.outline = true;
-  save(); syncUI();
+  Object.assign(S, PRESETS[b.dataset.preset]); save(); syncUI();
 };
 syncUI();
+
+// ------------------------------ layout: sections, controls panel, full screen ------------------------------
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+for (const d of document.querySelectorAll("details.sec[id]")) {     // remember which sections are collapsed
+  const v = store("xr_open_" + d.id); if (v !== null) d.open = v === "1";
+  d.addEventListener("toggle", () => store("xr_open_" + d.id, d.open ? "1" : "0"));
+}
+{
+  const body = document.body, app = $("app");
+  const setPanel = show => {
+    body.classList.toggle("nopanel", !show);
+    $("togglelabel").textContent = show ? "Hide controls" : "Show controls";
+    $("togglepanel").setAttribute("aria-expanded", show);
+    store("xr_panel", show ? "1" : "0");
+  };
+  setPanel(store("xr_panel") !== "0");
+  $("togglepanel").onclick = () => setPanel(body.classList.contains("nopanel"));
+
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let native = false;
+  const setFs = on => { body.classList.toggle("fs", on); if (!on) body.classList.remove("drawer"); };
+  async function enterFs() {
+    setFs(true);                                     // full-window mode works everywhere, including iPhone
+    const req = app.requestFullscreen || app.webkitRequestFullscreen;
+    if (req) { try { await req.call(app); } catch (e) {} }
+  }
+  async function exitFs() {
+    setFs(false);
+    if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; try { await ex.call(document); } catch (e) {} }
+  }
+  const toggleFs = () => body.classList.contains("fs") ? exitFs() : enterFs();
+  $("fsenter").onclick = enterFs; $("maxbtn").onclick = enterFs; $("fsexit").onclick = exitFs;
+  $("fsctl").onclick = () => body.classList.toggle("drawer");
+  stage.addEventListener("dblclick", e => { if (!e.target.closest("button")) toggleFs(); });
+  const onChange = () => { if (native && !fsEl()) setFs(false); native = !!fsEl(); };
+  document.addEventListener("fullscreenchange", onChange);
+  document.addEventListener("webkitfullscreenchange", onChange);
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("select, textarea, input[type=text]")) return;
+    if (e.key === "f" || e.key === "F") { e.preventDefault(); toggleFs(); }
+    else if (e.key === "Escape" && body.classList.contains("fs") && !fsEl()) setFs(false);
+  });
+}
 
 // ------------------------------ 3D scene ------------------------------
 let THREE, renderer, headScene, handScene, cam, ortho, headGroup, jawPivot, baseProj;
@@ -806,7 +957,7 @@ $("start").onclick = async () => {
       video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     video.srcObject = stream;
     await video.play();
-    if (video.videoWidth && video.videoHeight) stage.style.setProperty("--ar", (video.videoWidth / video.videoHeight).toFixed(4));
+    if (video.videoWidth && video.videoHeight) document.documentElement.style.setProperty("--ar", (video.videoWidth / video.videoHeight).toFixed(4));
     $("intro").hidden = true;
     stageName = "3D engine";
     setStatus("Loading the 3D anatomy…");
