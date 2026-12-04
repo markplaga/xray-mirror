@@ -31,6 +31,16 @@
   h1 { margin:0; font-size:24px; letter-spacing:.03em; }
   .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:13px 15px; }
   .panel h3 { margin:0 0 9px; font-size:12px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.09em; }
+  details.panel > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+                            margin:-13px -15px; padding:13px 15px; border-radius:14px; user-select:none; }
+  details.panel > summary::-webkit-details-marker { display:none; }
+  details.panel > summary h3 { margin:0; }
+  details.panel > summary::after { content:""; width:7px; height:7px; border-right:2px solid var(--dim); border-bottom:2px solid var(--dim);
+                                   transform:rotate(45deg); transition:transform .15s; margin-top:-4px; }
+  details.panel[open] > summary { margin-bottom:-4px; }
+  details.panel:not([open]) > summary::after { transform:rotate(-45deg); margin-top:0; }
+  details.panel > summary:hover h3, details.panel > summary:focus-visible h3 { color:var(--fg); }
+  details.panel > summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
   #status { font-weight:600; font-size:14px; }
   #status.ok { color:var(--ok); } #status.bad { color:var(--bad); }
   .chips { display:flex; flex-wrap:wrap; gap:7px; }
@@ -81,8 +91,8 @@
     <p class="small" style="margin:-6px 0 10px">Created by: Hashem Al-Ghaili</p>
     <div class="panel"><div id="status">Click Start camera, then allow the camera.</div></div>
 
-    <div class="panel">
-      <h3>Layers</h3>
+    <details class="panel" id="P_layers" open>
+      <summary><h3>Layers</h3></summary>
       <div class="chips">
         <button data-preset="skull">Skull</button>
         <button data-preset="brain">Brain</button>
@@ -100,7 +110,7 @@
       <div class="row" style="margin-top:13px;border-top:1px solid var(--line);padding-top:11px">
         <label class="ck" style="font-weight:600"><input type="checkbox" id="labels">Show labels</label>
       </div>
-    </div>
+    </details>
 
     <div class="panel">
       <h3>Look</h3>
@@ -111,8 +121,8 @@
       <div class="row"><label for="bright">Brightness</label><input id="bright" type="range" min="0.3" max="2.2" step="0.01"></div>
     </div>
 
-    <div class="panel">
-      <h3>Mixed reality</h3>
+    <details class="panel" id="P_mixed" open>
+      <summary><h3>Mixed reality</h3></summary>
       <div class="row"><label for="real">Real me showing through</label><input id="real" type="range" min="0" max="1" step="0.01"></div>
       <div class="row"><label for="feather">Edge feather <b id="featherv"></b></label><input id="feather" type="range" min="0" max="1" step="0.01"></div>
       <div class="row">
@@ -127,15 +137,15 @@
         </select>
       </div>
       <div class="row" id="cutrow"><label for="cut" id="cutlabel">Cut position</label><input id="cut" type="range" min="0" max="1" step="0.005"></div>
-    </div>
+    </details>
 
     <div class="panel">
       <label class="ck"><input type="checkbox" id="showdata">Show tracking data</label>
       <pre id="data" hidden></pre>
     </div>
 
-    <div class="panel">
-      <h3>Fit to my head</h3>
+    <details class="panel" id="P_fit" open>
+      <summary><h3>Fit to my head</h3></summary>
       <div class="row"><label for="fs">Overall size <b id="fsv"></b></label><input id="fs" type="range" min="0.7" max="1.4" step="0.005"></div>
       <div class="row"><label for="fw">Width <b id="fwv"></b></label><input id="fw" type="range" min="0.8" max="1.25" step="0.005"></div>
       <div class="row"><label for="fh">Height <b id="fhv"></b></label><input id="fh" type="range" min="0.8" max="1.25" step="0.005"></div>
@@ -145,7 +155,7 @@
       <div class="row"><label for="fz">Forward / back <b id="fzv"></b></label><input id="fz" type="range" min="-4" max="4" step="0.1"></div>
       <button class="linkbtn" id="fitreset" type="button">Reset fit</button>
       <p class="small" style="margin-top:8px">Tip: pick the Solid look and set "Real me showing through" to about half, then line the skull up with your face.</p>
-    </div>
+    </details>
 
     <p class="small">The anatomy is a real 3D dataset of one adult, scaled and pinned to your head. It shows where structures typically sit, not a scan of you, and it is not a medical tool. Video is processed on this computer and never uploaded.</p>
     <p class="small">Anatomy models: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan. Models were simplified and re-aligned.</p>
@@ -166,6 +176,10 @@ const MODELS = "https://storage.googleapis.com/mediapipe-models/";
 const FACE_MODEL = MODELS + "face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const HAND_MODEL = MODELS + "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const META = JSON.parse($("meshmeta").textContent);
+for (const d of document.querySelectorAll("details.panel[id]")) {   // remember which sections are collapsed
+  try { const v = localStorage.getItem("xr_open_" + d.id); if (v !== null) d.open = v === "1"; } catch (e) {}
+  d.addEventListener("toggle", () => { try { localStorage.setItem("xr_open_" + d.id, d.open ? "1" : "0"); } catch (e) {} });
+}
 
 // ------------------------------ settings ------------------------------
 const DEFAULTS = { skull: true, brain: false, muscles: false, eyes: true, outline: true, hands: true,
